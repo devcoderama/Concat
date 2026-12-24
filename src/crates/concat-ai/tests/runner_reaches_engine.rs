@@ -7,11 +7,10 @@
 
 use concat_ai::{LlmConfig, Runner};
 use concat_mcp::Mode;
-use serde_json::json;
 
 #[test]
 fn a_runner_reaches_the_engine_over_a_headless_backend() {
-    let mut runner = Runner::over_mode(LlmConfig::default(), Mode::Headless).unwrap();
+    let runner = Runner::over_mode(LlmConfig::default(), Mode::Headless).unwrap();
     // The backend is this process's own engine.
     assert_eq!(
         runner.describe()["mode"],

@@ -27,8 +27,6 @@ pub enum AiMsg {
     /// A prompt was typed and its button pressed: it goes to the model,
     /// and the model's calls go to the editor.
     Run(String),
-    /// The worker that ran a prompt is done: its record.
-    RunDone(Report),
     /// The panel was asked to show itself or hide itself.
     Toggle,
     /// The panel was closed: hide it, and leave the tray button's toggle
@@ -120,7 +118,7 @@ fn flatten(outcome: &Outcome) -> Report {
 /// The panel: one prompt field, one settings' worth of a model, and the
 /// record of the last run. No project of its own - it drives the one that
 /// is open.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct AiPane {
     /// Whether the sheet is up. The tray button flips it.
     pub open: bool,
@@ -130,17 +128,6 @@ pub struct AiPane {
     pub running: bool,
     /// The last run, or none yet.
     pub last: Option<Report>,
-}
-
-impl Default for AiPane {
-    fn default() -> Self {
-        Self {
-            open: false,
-            prompt: String::new(),
-            running: false,
-            last: None,
-        }
-    }
 }
 
 impl AiPane {
@@ -160,7 +147,7 @@ impl AiPane {
                 self.prompt = prompt.clone();
                 let cfg = studio.prefs.ai.to_config();
                 let work = move || run(cfg, prompt).map_err(|err| err.to_string());
-                let _ = crate::host::spawn_long(work, |studio, _, _, result| match result {
+                crate::host::spawn_long(work, |studio, _, _, result| match result {
                     Ok(report) => {
                         studio.ai = studio.ai.clone().finished(report);
                     }
@@ -176,10 +163,6 @@ impl AiPane {
                 });
                 self.running = true;
                 self.last = None;
-            }
-            AiMsg::RunDone(report) => {
-                self.running = false;
-                self.last = Some(report);
             }
         }
     }

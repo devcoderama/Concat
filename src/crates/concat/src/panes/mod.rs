@@ -142,29 +142,8 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
         Msg::Ai(ai::AiMsg::Run(prompt)) => {
             return Some(Activity::once(
                 Info,
-                format!("ai: prompt · {}", cap(&prompt, 120)),
+                format!("ai: prompt · {}", cap(prompt, 120)),
             ));
-        }
-        Msg::Ai(ai::AiMsg::RunDone(report)) => {
-            let line = if report.budget {
-                format!("ai: budget · {} calls", report.calls.len())
-            } else {
-                format!(
-                    "ai: done · {} calls, {} turns",
-                    report.calls.len(),
-                    report.turns
-                )
-            };
-            let level = if report
-                .calls
-                .iter()
-                .any(|call| call.failed)
-            {
-                Warn
-            } else {
-                Info
-            };
-            return Some(Activity::once(level, line));
         }
         Msg::Speech(SpeechMsg::Finished(result)) => {
             return Some(match result.as_ref() {

@@ -30,7 +30,7 @@ fn main() -> ExitCode {
             .and_then(|word| word.parse().ok())
             .unwrap_or(4096),
         local: std::env::var("CONCAT_AI_LOCAL")
-            .is_ok_and(|word| word == "1" || word.to_ascii_lowercase() == "true"),
+            .is_ok_and(|word| word == "1" || word.eq_ignore_ascii_case("true")),
     };
     let mode = Mode::parse(&std::env::var("CONCAT_AI_MODE").unwrap_or_else(|_| "auto".to_owned()))
         .unwrap_or(Mode::Auto);
