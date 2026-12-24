@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
+
+// The AI panel: a prompt to the editor. Type a line, the model edits the
+// open project with the editor's own tools, and the transcript of what it
+// did is shown here. It is a card floating over the work, like Speech, not
+// a sheet over a scrim: the picture stays under it while you read.
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Button, DialogRow, DialogSection, Field, Modal } from "../primitives/modal.slint";
+
+/// What the panel is drawn from. `endpoint`, `model`, `api-key` and
+/// `max-tokens` are the settings it was built from: editing them sends a
+/// `AiMsg::Settings` back and they are saved where the rest are kept.
+export struct AiSheetData {
+    open: bool,
+    /// The prompt typed in the box.
+    prompt: string,
+    /// A run is on the worker.
+    running: bool,
+    /// The last run's transcript, or a line of the settings' reminder.
+    note: string,
+    /// The endpoint the prompt goes to.
+    endpoint: string,
+    /// The model the endpoint serves.
+    model: string,
+    /// The bearer token the endpoint wants; empty for a local endpoint.
+    api_key: string,
+    /// The most tokens one call may use. Carried as text because the field is
+    /// a text box; Rust parses it back to a number.
+    max_tokens: string,
+}
+
+/// The sheet's body: the prompt, the settings' worth of a model, and the
+/// record of the last run. Kept as its own component so the Library's AI
+/// page could show the same body in place later.
+export component AiForm inherits VerticalLayout {
+    in property <AiSheetData> data;
+
+    // The prompt being typed, held apart from `data.prompt`: a TextInput's
+    // binding is dropped on the first keystroke, so the box re-seeds when
+    // the data changes and never while it is being typed into.
+    property <string> draft;
+    // The same, for the four settings fields, which a Field shows as text.
+    property <string> endpoint;
+    property <string> model;
+    property <string> api_key;
+    property <string> max_tokens_text;
+
+    changed data => {
+        root.draft = root.data.prompt;
+        root.endpoint = root.data.endpoint;
+        root.model = root.data.model;
+        root.api_key = root.data.api_key;
+        root.max_tokens_text = root.data.max_tokens;
+    }
+    init => {
+        root.draft = root.data.prompt;
+        root.endpoint = root.data.endpoint;
+        root.model = root.data.model;
+        root.api_key = root.data.api_key;
+        root.max_tokens_text = root.data.max_tokens;
+    }
+
+    callback run(prompt: string);
+    callback close();
+    callback settings(endpoint: string, model: string, api_key: string, max_tokens: string);
+
+    // Send the current settings up; Rust saves them and republishes `data`.
+    // The token count crosses as text because a Field only holds text, and
+    // Rust parses it back to a number.
+    function apply-settings() {
+        root.settings(root.endpoint, root.model, root.api_key, root.max_tokens_text);
+    }
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+
+        DialogSection {
+            Text {
+                text: root.draft == "" ? I18n.t("ai.placeholder") : root.draft;
+                wrap: word-wrap;
+                color: Theme.fg-muted;
+                font-size: 13px;
+            }
+        }
+
+        Field {
+            placeholder: I18n.t("ai.placeholder");
+            value: root.draft;
+            edited(text) => {
+                root.draft = text;
+            }
+        }
+
+        DialogSection {
+            Text {
+                text: I18n.t("ai.settings");
+                font-weight: 600;
+                font-size: 12px;
+                color: Theme.fg-muted;
+            }
+            DialogRow {
+                Text {
+                    text: I18n.t("ai.endpoint");
+                    color: Theme.fg-muted;
+                }
+                Field {
+                    value: root.endpoint;
+                    technical: true;
+                    edited(text) => {
+                        root.endpoint = text;
+                        root.apply-settings();
+                    }
+                }
+            }
+            DialogRow {
+                Text {
+                    text: I18n.t("ai.model");
+                    color: Theme.fg-muted;
+                }
+                Field {
+                    value: root.model;
+                    edited(text) => {
+                        root.model = text;
+                        root.apply-settings();
+                    }
+                }
+            }
+            DialogRow {
+                Text {
+                    text: I18n.t("ai.api-key");
+                    color: Theme.fg-muted;
+                }
+                Field {
+                    value: root.api_key;
+                    secret: true;
+                    edited(text) => {
+                        root.api_key = text;
+                        root.apply-settings();
+                    }
+                }
+            }
+            DialogRow {
+                Text {
+                    text: I18n.t("ai.max-tokens");
+                    color: Theme.fg-muted;
+                }
+                Field {
+                    value: root.max_tokens_text;
+                    technical: true;
+                    edited(text) => {
+                        root.max_tokens_text = text;
+                        root.apply-settings();
+                    }
+                }
+            }
+        }
+
+        if root.data.running: DialogRow {
+            Text {
+                text: I18n.t("ai.running");
+                color: Theme.fg-muted;
+            }
+        }
+        Button {
+            label: I18n.t("ai.run");
+            primary: true;
+            visible: !root.data.running;
+            enabled: !root.data.running && root.draft != "";
+            clicked => {
+                root.run(root.draft);
+            }
+        }
+
+        DialogSection {
+            VerticalLayout {
+                padding: 0;
+                Text {
+                    text: root.data.note;
+                    font-size: 12px;
+                    color: Theme.fg-muted;
+                    wrap: word-wrap;
+                }
+            }
+            preferred-height: 120px;
+            max-height: 220px;
+        }
+    }
+}
+
+export component AiDialog inherits Modal {
+    in property <AiSheetData> data;
+
+    open: root.data.open;
+    title: I18n.t("ai.title");
+    glyph: Glyph.sparkle;
+    surface-width: 520px;
+    dismissable: !root.data.running;
+
+    callback run(prompt: string);
+    callback settings(endpoint: string, model: string, api-key: string, max-tokens: string);
+
+    closed => { root.closed(); }
+
+    AiForm {
+        data: root.data;
+        run(prompt) => {
+            root.run(prompt);
+        }
+        settings(endpoint, model, api-key, max-tokens) => {
+            root.settings(endpoint, model, api-key, max-tokens);
+        }
+        close => {
+            root.closed();
+        }
+    }
+}

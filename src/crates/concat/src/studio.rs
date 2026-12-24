@@ -1061,6 +1061,13 @@ same_with_models! {
     same_captions: crate::ui::CaptionsSheetData => sources;
 }
 
+/// `fn same_ai(a, b) -> bool`: the AI panel's data, every field compared
+/// as it is - it carries no model, so nothing is copied across and plain
+/// `==` is the whole answer.
+pub fn same_ai(a: &crate::ui::AiSheetData, b: &crate::ui::AiSheetData) -> bool {
+    a == b
+}
+
 /// Writes `next` through `set` unless it is `same` as what `held` shows: a
 /// struct carrying a model is rebuilt with a fresh one on every publish,
 /// and written regardless it reset the dialog reading it.
@@ -1149,6 +1156,8 @@ pub struct Studio {
     pub playhead: f32,
     pub playing: bool,
     transport: slint::Timer,
+    /// The AI panel: a prompt to the editor.
+    pub ai: crate::panes::ai::AiPane,
     /// The preview axis: the instant under the pointer while it crosses the
     /// lanes, which the monitor shows instead of the playhead's. None when
     /// the pointer is elsewhere, or the axis is off, or the cut is playing.
@@ -3053,6 +3062,7 @@ impl Studio {
             autosave: slint::Timer::default(),
             saved_templates,
             media: crate::panes::media_bin::MediaBin::default(),
+            ai: crate::panes::ai::AiPane::default(),
             peaks: HashMap::new(),
             beats: HashMap::new(),
             beats_pending: HashSet::new(),

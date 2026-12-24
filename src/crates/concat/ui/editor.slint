@@ -491,10 +491,14 @@ export global Editor {
     /// The tray's record button: opens the voiceover panel, closes it, or
     /// stops the take it is running.
     callback record-voiceover();
+    /// The tray's AI button: opens or closes the AI panel.
+    callback ai();
     /// A voiceover take is under way: counting in, recording or paused.
     in-out property <bool> recording;
     /// Which of the tray's panels are up, so their buttons read as on.
     in-out property <bool> captions-open;
+    /// The AI panel is up, so the tray's button reads as on.
+    in-out property <bool> ai-open;
     /// Captions as the Library's Captions page shows them on a desk:
     /// the same data and answers as the phone's sheet (see CaptionsForm).
     in-out property <CaptionsSheetData> captions-sheet;

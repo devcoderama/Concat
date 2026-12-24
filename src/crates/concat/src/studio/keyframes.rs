@@ -2047,6 +2047,10 @@ impl Studio {
         set_changed(app.get_captions(), captions, same_captions, |data| {
             app.set_captions(data)
         });
+        let ai = self.ai.data(&self.prefs);
+        set_changed(app.get_ai(), ai, same_ai, |data| {
+            app.set_ai(data)
+        });
         let voices = installed(&self.settings.voices);
         sync(
             &models.speech_models,
@@ -2102,6 +2106,7 @@ impl Studio {
         app.set_voiceover(self.voiceover.data(self));
         editor.set_recording(self.voiceover.recording());
         editor.set_captions_open(self.captions.open || self.captions.shown);
+        editor.set_ai_open(self.ai.open);
         editor.set_speech_open(self.speech.open);
         editor.set_voiceover_open(self.voiceover.is_open());
 

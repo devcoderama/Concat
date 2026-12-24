@@ -15,6 +15,7 @@
 //! export sheet is the first, and the shape the rest follow.
 
 pub mod account;
+pub mod ai;
 pub mod captions;
 pub mod export;
 pub mod media_bin;
@@ -62,6 +63,8 @@ pub enum Msg {
     Transcript(transcript::TranscriptMsg),
     /// To the account: who is signed in to the Hub.
     Account(account::AccountMsg),
+    /// To the AI panel: the prompt's run and its report.
+    Ai(ai::AiMsg),
 }
 
 /// What a message says in the log: the activity trail of what the person
@@ -135,6 +138,33 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
         }
         Msg::Speech(SpeechMsg::Begin) => {
             return Some(Activity::once(Info, "voice: started".to_owned()));
+        }
+        Msg::Ai(ai::AiMsg::Run(prompt)) => {
+            return Some(Activity::once(
+                Info,
+                format!("ai: prompt · {}", cap(&prompt, 120)),
+            ));
+        }
+        Msg::Ai(ai::AiMsg::RunDone(report)) => {
+            let line = if report.budget {
+                format!("ai: budget · {} calls", report.calls.len())
+            } else {
+                format!(
+                    "ai: done · {} calls, {} turns",
+                    report.calls.len(),
+                    report.turns
+                )
+            };
+            let level = if report
+                .calls
+                .iter()
+                .any(|call| call.failed)
+            {
+                Warn
+            } else {
+                Info
+            };
+            return Some(Activity::once(level, line));
         }
         Msg::Speech(SpeechMsg::Finished(result)) => {
             return Some(match result.as_ref() {

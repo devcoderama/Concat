@@ -61,3 +61,7 @@ desktop.ini
 
 # Audits are working notes for whoever runs them, not part of the source
 audit/
+
+# Scratch: AI e2e harness test media and build logs.
+ai-e2e/
+/src/err.log

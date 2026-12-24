@@ -640,6 +640,11 @@ impl Studio {
                 pane.update(msg, self);
                 self.media = pane;
             }
+            crate::panes::Msg::Account(msg) => {
+                let mut pane = std::mem::take(&mut self.account);
+                pane.update(msg, self);
+                self.account = pane;
+            }
             crate::panes::Msg::Monitor(msg) => {
                 let mut pane = std::mem::take(&mut self.monitor);
                 pane.update(msg, self);
@@ -649,6 +654,11 @@ impl Studio {
                 let mut pane = std::mem::take(&mut self.lanes);
                 pane.update(msg, self);
                 self.lanes = pane;
+            }
+            crate::panes::Msg::Ai(msg) => {
+                let mut pane = std::mem::take(&mut self.ai);
+                pane.update(msg, self);
+                self.ai = pane;
             }
         }
     }

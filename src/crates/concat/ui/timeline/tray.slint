@@ -296,6 +296,7 @@ export component TimelineTray inherits Rectangle {
         else if (id == "linkage") { root.linkage-changed(!root.linkage); }
         else if (id == "captions") { root.captions(); }
         else if (id == "speak") { root.speak(); }
+        else if (id == "ai") { Editor.ai(); }
         else if (id == "voiceover") { root.record-voiceover(); }
         else if (id == "axis") { root.preview-axis-changed(!root.preview-axis); }
         else if (id == "axis-options") { root.axis-menu-requested(root.more-x); }

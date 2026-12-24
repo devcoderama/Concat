@@ -55,7 +55,7 @@ const RETIRED: [&str; 2] = ["softwareGpu", "drawInSoftware"];
 /// voiceover panel's, the server's, each rebound shortcut - which a save
 /// merges entry by entry. Every other value goes whole, the layout above
 /// all: half of one window's docks and half of another's is neither.
-const BY_ENTRY: [&str; 3] = ["voiceover", "server", "keybinds"];
+const BY_ENTRY: [&str; 4] = ["voiceover", "server", "keybinds", "ai"];
 
 /// The interface sizes Settings > Appearance offers after System, each a
 /// percent of the display's own scale, which the window is drawn at times
@@ -495,6 +495,10 @@ pub struct Preferences {
     /// means the project's own folder (#750 / #836).
     #[serde(default)]
     pub export_folders: BTreeMap<String, String>,
+    /// The AI panel: the endpoint, model, key and budget the prompt is sent
+    /// with. Absent is the defaults - DeepSeek, no key yet.
+    #[serde(default)]
+    pub ai: AiPrefs,
     /// What this run knows of the file; see [`OnDisk`].
     #[serde(skip)]
     disk: OnDisk,
@@ -702,6 +706,49 @@ impl Default for ServerPrefs {
             enabled: false,
             listen: DEFAULT_LISTEN.to_owned(),
             token: String::new(),
+        }
+    }
+}
+
+/// The AI panel's settings, kept from one run to the next. One
+/// OpenAI-compatible endpoint, one model, one key - the shape
+/// `concat_ai::LlmConfig` speaks, so a save and a read are one
+/// serde each.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AiPrefs {
+    /// The endpoint the prompt goes to: `https://api.deepseek.com`,
+    /// `http://localhost:11434/v1` (Ollama), ...
+    pub endpoint: String,
+    /// The model the endpoint serves.
+    pub model: String,
+    /// The bearer token the endpoint wants. Empty for a local endpoint.
+    pub api_key: String,
+    /// The most tokens one call may use.
+    pub max_tokens: u32,
+}
+
+impl Default for AiPrefs {
+    fn default() -> Self {
+        AiPrefs {
+            endpoint: "https://api.deepseek.com".to_owned(),
+            model: "deepseek-chat".to_owned(),
+            api_key: String::new(),
+            max_tokens: 4096,
+        }
+    }
+}
+
+impl AiPrefs {
+    /// What the AI panel reads with: the `concat_ai::LlmConfig` the
+    /// runner is built from.
+    pub fn to_config(&self) -> concat_ai::LlmConfig {
+        concat_ai::LlmConfig {
+            endpoint: self.endpoint.clone(),
+            model: self.model.clone(),
+            api_key: self.api_key.clone(),
+            max_tokens: self.max_tokens,
+            local: false,
         }
     }
 }

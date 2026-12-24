@@ -1,0 +1,21 @@
+[package]
+name = "concat-ai"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Concat AI: drive the editor's MCP tool set from any OpenAI-compatible LLM, prompt to edit."
+
+[dependencies]
+# The one source of editing semantics. We cut tool schemas from here and
+# hand the LLM its tool list the same way the MCP server does.
+concat-mcp = { path = "../concat-mcp" }
+concat-api = { workspace = true, features = ["schema"] }
+# The wire types a tool call is cut into and a reply is written as.
+serde_json = { workspace = true }
+# The same HTTP client the app already fetches models and updates with.
+serde = { version = "1", features = ["derive"] }
+ureq = { version = "2", features = ["socks-proxy", "json"] }
+
+[lints]
+workspace = true

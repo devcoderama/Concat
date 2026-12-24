@@ -52,6 +52,7 @@ import {
 import { ConfirmData, ConfirmDialog } from "dialogs/confirm.slint";
 import { AccountDialog, AccountPhase, AccountSheetData } from "dialogs/account.slint";
 import { CaptionsDialog, CaptionsSheetData } from "dialogs/captions.slint";
+import { AiDialog, AiSheetData } from "dialogs/ai.slint";
 import { Speech, SpeechDialog, SpeechSheetData } from "dialogs/speech.slint";
 import { NewVoiceData, NewVoiceDialog } from "dialogs/new-voice.slint";
 import { AvatarData } from "primitives/avatar.slint";
@@ -472,6 +473,12 @@ export component App inherits Window {
     callback captions-subtitles-in();
     callback captions-subtitles-out();
 
+    /// AI: a prompt to the editor, and the settings behind it.
+    in property <AiSheetData> ai;
+    callback ai-closed();
+    callback ai-run(prompt: string);
+    callback ai-settings(endpoint: string, model: string, api-key: string, max-tokens: string);
+
     // Text to speech is the Speech global's (dialogs/speech.slint), which
     // the sheet below and the dock's pane both read.
 
@@ -682,6 +689,10 @@ export component App inherits Window {
                 }
                 if (root.captions.open) {
                     if (!root.sheets-fill || !root.captions.running) { root.captions-closed(); }
+                    return accept;
+                }
+                if (root.ai.open) {
+                    if (!root.sheets-fill || !root.ai.running) { root.ai-closed(); }
                     return accept;
                 }
                 // A picture being cropped on the monitor: Escape lets it go,
@@ -919,6 +930,32 @@ export component App inherits Window {
             y: 0;
             width: root.width;
             height: root.height;
+        }
+
+        AiDialog {
+            fill: root.sheets-fill;
+            floating: !root.sheets-fill;
+            // Its own home, a step in from both, so it does not open exactly
+            // on top of them.
+            home-right: 88px;
+            home-top: 104px;
+            z: root.front-tool == "ai" ? 1 : 0;
+            raised => { root.front-tool = "ai"; }
+            inset-top: root.safe-area-insets.top;
+            inset-bottom: root.safe-area-insets.bottom;
+            inset-left: root.safe-area-insets.left;
+            inset-right: root.safe-area-insets.right;
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            data: root.ai;
+
+            closed => { root.ai-closed(); }
+            run(prompt) => { root.ai-run(prompt); }
+            settings(endpoint, model, api-key, max-tokens) => {
+                root.ai-settings(endpoint, model, api-key, max-tokens);
+            }
         }
     }
 
