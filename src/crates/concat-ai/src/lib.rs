@@ -26,4 +26,4 @@ pub mod translate;
 
 pub use client::{Completion, LlmClient, ToolCall, Turn};
 pub use config::LlmConfig;
-pub use run::{CallRecord, Outcome, Runner, RunResult, MAX_TURNS};
+pub use run::{CallRecord, MAX_TURNS, Outcome, RunResult, Runner};

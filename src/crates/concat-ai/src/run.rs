@@ -94,9 +94,7 @@ impl Runner {
             if completion.calls.is_empty() {
                 // The model stopped calling tools.
                 text = completion.text.clone().filter(|t| !t.is_empty());
-                history.push(Turn::Text(
-                    completion.text.clone().unwrap_or_default(),
-                ));
+                history.push(Turn::Text(completion.text.clone().unwrap_or_default()));
                 break;
             }
 
@@ -112,9 +110,7 @@ impl Runner {
                     arguments: call.arguments.clone(),
                     failed: result.is_err(),
                 });
-                let output = result.unwrap_or_else(|error| {
-                    serde_json::json!({ "error": error })
-                });
+                let output = result.unwrap_or_else(|error| serde_json::json!({ "error": error }));
                 history.push(Turn::Result {
                     name: call.name.clone(),
                     output,
@@ -123,11 +119,7 @@ impl Runner {
         }
 
         self.tools.finish();
-        let outcome = Outcome {
-            text,
-            turns,
-            calls,
-        };
+        let outcome = Outcome { text, turns, calls };
         if turns == MAX_TURNS {
             Ok(RunResult::BudgetExceeded(outcome))
         } else {

@@ -10,7 +10,7 @@
 
 use std::process::ExitCode;
 
-use concat_ai::{LlmConfig, Runner, RunResult};
+use concat_ai::{LlmConfig, RunResult, Runner};
 use concat_mcp::Mode;
 fn main() -> ExitCode {
     let prompt = std::env::args().nth(1).unwrap_or_else(|| {
@@ -32,10 +32,8 @@ fn main() -> ExitCode {
         local: std::env::var("CONCAT_AI_LOCAL")
             .is_ok_and(|word| word == "1" || word.to_ascii_lowercase() == "true"),
     };
-    let mode = Mode::parse(
-        &std::env::var("CONCAT_AI_MODE").unwrap_or_else(|_| "auto".to_owned()),
-    )
-    .unwrap_or(Mode::Auto);
+    let mode = Mode::parse(&std::env::var("CONCAT_AI_MODE").unwrap_or_else(|_| "auto".to_owned()))
+        .unwrap_or(Mode::Auto);
 
     let mut runner = match Runner::over_mode(cfg, mode) {
         Ok(runner) => runner,

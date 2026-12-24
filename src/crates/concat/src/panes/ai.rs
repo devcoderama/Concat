@@ -13,7 +13,7 @@
 //! rest of the settings are kept. The panel only asks for them when a
 //! prompt is sent.
 
-use concat_ai::{CallRecord, LlmConfig, Outcome, Runner, RunResult};
+use concat_ai::{CallRecord, LlmConfig, Outcome, RunResult, Runner};
 use concat_mcp::Mode;
 
 use crate::prefs::AiPrefs;
@@ -160,20 +160,18 @@ impl AiPane {
                 self.prompt = prompt.clone();
                 let cfg = studio.prefs.ai.to_config();
                 let work = move || run(cfg, prompt).map_err(|err| err.to_string());
-                let _ = crate::host::spawn_long(work, |studio, _, _, result| {
-                    match result {
-                        Ok(report) => {
-                            studio.ai = studio.ai.clone().finished(report);
-                        }
-                        Err(err) => {
-                            let report = Report {
-                                text: Some(format!("failed: {err}")),
-                                turns: 0,
-                                calls: Vec::new(),
-                                budget: false,
-                            };
-                            studio.ai = studio.ai.clone().finished(report);
-                        }
+                let _ = crate::host::spawn_long(work, |studio, _, _, result| match result {
+                    Ok(report) => {
+                        studio.ai = studio.ai.clone().finished(report);
+                    }
+                    Err(err) => {
+                        let report = Report {
+                            text: Some(format!("failed: {err}")),
+                            turns: 0,
+                            calls: Vec::new(),
+                            budget: false,
+                        };
+                        studio.ai = studio.ai.clone().finished(report);
                     }
                 });
                 self.running = true;
@@ -226,10 +224,12 @@ impl AiPane {
 /// [`crate::host::spawn_long`] puts it, and its result comes back as one
 /// [`AiMsg::RunDone`].
 pub fn run(cfg: LlmConfig, prompt: String) -> Result<Report, String> {
-    let mut runner =
-        Runner::over_mode(cfg, Mode::Headless).map_err(|why| format!("the editor could not start: {why}"))?;
+    let mut runner = Runner::over_mode(cfg, Mode::Headless)
+        .map_err(|why| format!("the editor could not start: {why}"))?;
 
-    let result = runner.run(&prompt).map_err(|why| format!("the model did not answer: {why}"))?;
+    let result = runner
+        .run(&prompt)
+        .map_err(|why| format!("the model did not answer: {why}"))?;
     let (outcome, budget) = match result {
         RunResult::Done(outcome) => (outcome, false),
         RunResult::BudgetExceeded(outcome) => (outcome, true),

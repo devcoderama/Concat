@@ -13,7 +13,7 @@
 
 use std::time::Duration;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::config::LlmConfig;
 
@@ -64,9 +64,7 @@ pub struct LlmClient {
 impl LlmClient {
     /// A client over the given endpoint, model, and key.
     pub fn new(cfg: LlmConfig) -> Result<Self, String> {
-        let agent = ureq::AgentBuilder::new()
-            .timeout(CALL_TIMEOUT)
-            .build();
+        let agent = ureq::AgentBuilder::new().timeout(CALL_TIMEOUT).build();
         Ok(LlmClient { cfg, agent })
     }
 
@@ -144,10 +142,12 @@ impl LlmClient {
                     .filter_map(|call| {
                         let function = call.get("function")?;
                         let name = function.get("name")?.as_str()?.to_owned();
-                        let raw_arguments =
-                            function.get("arguments").and_then(|v| v.as_str()).unwrap_or("");
-                        let arguments = serde_json::from_str::<Value>(raw_arguments)
-                            .unwrap_or(Value::Null);
+                        let raw_arguments = function
+                            .get("arguments")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        let arguments =
+                            serde_json::from_str::<Value>(raw_arguments).unwrap_or(Value::Null);
                         Some(ToolCall { name, arguments })
                     })
                     .collect()

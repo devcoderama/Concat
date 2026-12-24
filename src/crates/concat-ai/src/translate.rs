@@ -69,14 +69,16 @@ impl ToolboxRunner {
                 .unwrap_or("the tool failed");
             return Err(message.to_owned());
         }
-        Ok(outcome.structured.unwrap_or_else(|| Value::String(
-            outcome
-                .content
-                .iter()
-                .find_map(|block| block.get("text").and_then(|text| text.as_str()))
-                .unwrap_or_default()
-                .to_owned(),
-        )))
+        Ok(outcome.structured.unwrap_or_else(|| {
+            Value::String(
+                outcome
+                    .content
+                    .iter()
+                    .find_map(|block| block.get("text").and_then(|text| text.as_str()))
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+        }))
     }
 
     /// Cancels every in-flight export and stops the backend.

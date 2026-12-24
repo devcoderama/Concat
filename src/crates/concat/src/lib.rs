@@ -2754,14 +2754,20 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             state.handle(Msg::Ai(crate::panes::ai::AiMsg::Run(prompt)));
         }
     }));
-    app.on_ai_settings(on_window!(|state, endpoint: SharedString, model: SharedString, api_key: SharedString, max_tokens: SharedString| {
-        let mut prefs = state.prefs.ai.clone();
-        prefs.endpoint = endpoint.to_string();
-        prefs.model = model.to_string();
-        prefs.api_key = api_key.to_string();
-        prefs.max_tokens = max_tokens.trim().parse::<u32>().unwrap_or(8192).max(1);
-        state.handle(Msg::Ai(crate::panes::ai::AiMsg::Settings(prefs)));
-    }));
+    app.on_ai_settings(on_window!(
+        |state,
+         endpoint: SharedString,
+         model: SharedString,
+         api_key: SharedString,
+         max_tokens: SharedString| {
+            let mut prefs = state.prefs.ai.clone();
+            prefs.endpoint = endpoint.to_string();
+            prefs.model = model.to_string();
+            prefs.api_key = api_key.to_string();
+            prefs.max_tokens = max_tokens.trim().parse::<u32>().unwrap_or(8192).max(1);
+            state.handle(Msg::Ai(crate::panes::ai::AiMsg::Settings(prefs)));
+        }
+    ));
     app.on_voiceover_closed(on_window!(|state| {
         state.handle(Msg::Voiceover(VoiceoverMsg::Close));
     }));

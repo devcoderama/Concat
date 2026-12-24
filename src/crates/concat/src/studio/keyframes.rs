@@ -2048,9 +2048,7 @@ impl Studio {
             app.set_captions(data)
         });
         let ai = self.ai.data(&self.prefs);
-        set_changed(app.get_ai(), ai, same_ai, |data| {
-            app.set_ai(data)
-        });
+        set_changed(app.get_ai(), ai, same_ai, |data| app.set_ai(data));
         let voices = installed(&self.settings.voices);
         sync(
             &models.speech_models,
