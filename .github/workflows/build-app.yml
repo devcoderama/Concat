@@ -320,6 +320,16 @@ jobs:
         if: matrix.platform == 'macos'
         run: |
           set -euo pipefail
+          # The x86_64 runner (Tier 3) preinstalls python@3.15 and 3.14
+          # side by side; a `brew link` of 3.15 can hit an existing
+          # /usr/local/bin/idle3.15 symlink and fail, which kills this step
+          # even though every library it installs (cmake, libvpx, svt-av1,
+          # opus, dav1d) linked fine. Clean up the stale symlinks first,
+          # then install - the `--force` link is only for brew's own
+          # python conflict, not the codec libraries we actually need.
+          rm -f /usr/local/bin/idle3.15 /usr/local/bin/pip3.15 /usr/local/bin/pydoc3.15 \
+                /usr/local/bin/python3.15 /usr/local/bin/python3.15-config 2>/dev/null || true
+          brew link --overwrite --force python@3.15 2>/dev/null || true
           brew install cmake dylibbundler pkgconf nasm libvpx svt-av1 opus dav1d
           echo "versions=$(brew list --versions libvpx svt-av1 opus dav1d | shasum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: FFmpeg for macOS (cached)
